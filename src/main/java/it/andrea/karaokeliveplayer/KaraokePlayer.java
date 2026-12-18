@@ -104,7 +104,7 @@ public class KaraokePlayer {
 				    -fx-selection-bar-text: white;
 				""");
 
-		listGenres.setCellFactory(param -> new ListCell<>() {
+		listGenres.setCellFactory(_ -> new ListCell<>() {
 			@Override
 			protected void updateItem(File item, boolean empty) {
 				super.updateItem(item, empty);
@@ -174,7 +174,7 @@ public class KaraokePlayer {
 		btnStop.setStyle("-fx-background-color:#dc3545; -fx-text-fill:white; -fx-font-size:18px;");
 
 		PlaybackControls playbackControls = new PlaybackControls(btnPlay, btnStop);
-		playbackControls.volumeValueProperty().addListener((obs, oldV, newV) -> {
+		playbackControls.volumeValueProperty().addListener((_, _, newV) -> {
 			int val = newV.intValue();
 			if (player != null)
 				player.setVolume(val / 100.0);
@@ -219,7 +219,7 @@ public class KaraokePlayer {
 			cmbGenreFontSize.getItems().add(size);
 		cmbGenreFontSize.setValue(genreFontSize);
 		cmbGenreFontSize.setFocusTraversable(false);
-		cmbGenreFontSize.valueProperty().addListener((obs, oldSize, newSize) -> {
+		cmbGenreFontSize.valueProperty().addListener((_, _, newSize) -> {
 			if (newSize == null)
 				return;
 			genreFontSize = newSize;
@@ -233,7 +233,7 @@ public class KaraokePlayer {
 			cmbSongFontSize.getItems().add(size);
 		cmbSongFontSize.setValue(songFontSize);
 		cmbSongFontSize.setFocusTraversable(false);
-		cmbSongFontSize.valueProperty().addListener((obs, oldSize, newSize) -> {
+		cmbSongFontSize.valueProperty().addListener((_, _, newSize) -> {
 			if (newSize == null)
 				return;
 			songFontSize = newSize;
@@ -247,7 +247,7 @@ public class KaraokePlayer {
 			cmbSongHeaderFontSize.getItems().add(size);
 		cmbSongHeaderFontSize.setValue(songHeaderFontSize);
 		cmbSongHeaderFontSize.setFocusTraversable(false);
-		cmbSongHeaderFontSize.valueProperty().addListener((obs, oldSize, newSize) -> {
+		cmbSongHeaderFontSize.valueProperty().addListener((_, _, newSize) -> {
 			if (newSize == null)
 				return;
 			songHeaderFontSize = newSize;
@@ -264,7 +264,7 @@ public class KaraokePlayer {
 			cmbPopoutFont.getItems().add(i);
 		cmbPopoutFont.setValue(popoutFontSize);
 
-		cmbPopoutFont.valueProperty().addListener((obs, oldV, newV) -> {
+		cmbPopoutFont.valueProperty().addListener((_, _, newV) -> {
 			if (newV == null)
 				return;
 			lyricsFontSize = newV;
@@ -280,7 +280,7 @@ public class KaraokePlayer {
 			cmbLyricsLineSpacing.getItems().add(i);
 		cmbLyricsLineSpacing.setValue((int) lyricsLineSpacing);
 
-		cmbLyricsLineSpacing.valueProperty().addListener((obs, oldV, newV) -> {
+		cmbLyricsLineSpacing.valueProperty().addListener((_, _, newV) -> {
 			if (newV == null)
 				return;
 			lyricsLineSpacing = newV;
@@ -344,7 +344,7 @@ public class KaraokePlayer {
 		stage.setScene(scene);
 		stage.setTitle("Karaoke Live Player");
 		stage.show();
-		stage.setOnCloseRequest(e -> {
+		stage.setOnCloseRequest(_ -> {
 			try {
 				disposeCurrentAudio();
 			} finally {
@@ -417,7 +417,7 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		// POP-OUT LYRICS WINDOW
 		// -------------------------------------------------------
-		btnPopoutLyrics.setOnAction(ev -> {
+		btnPopoutLyrics.setOnAction(_ -> {
 
 			if (lyricsWindow != null) {
 				lyricsWindow.requestFocus();
@@ -481,7 +481,7 @@ public class KaraokePlayer {
 			// -------------------------------------------------------
 			// CHIUSURA DELLA POP-OUT
 			// -------------------------------------------------------
-			lyricsWindow.setOnCloseRequest(e -> {
+			lyricsWindow.setOnCloseRequest(_ -> {
 
 				// ✅ ripristina font della finestra principale
 				flow.getChildren().forEach(n -> {
@@ -501,7 +501,7 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		// PLAY
 		// -------------------------------------------------------
-		btnPlay.setOnAction(e -> {
+		btnPlay.setOnAction(_ -> {
 			if (isWithin(scene.getFocusOwner(), listSongs))
 				playSelected(listSongs, playbackControls, lblNowPlaying);
 		});
@@ -509,23 +509,23 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		// STOP
 		// -------------------------------------------------------
-		btnStop.setOnAction(e -> {
+		btnStop.setOnAction(_ -> {
 			disposeCurrentAudio();
 			playbackControls.setProgress(0);
 			playbackControls.setCurrentTime("00:00");
 			lblNowPlaying.setText("In riproduzione: ---");
 		});
 
-		btnFull.setOnAction(e -> stage.setFullScreen(!stage.isFullScreen()));
+		btnFull.setOnAction(_ -> stage.setFullScreen(!stage.isFullScreen()));
 
 		// -------------------------------------------------------
 		// EVENTI LISTE
 		// -------------------------------------------------------
-		listGenres.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
+		listGenres.getSelectionModel().selectedItemProperty().addListener((_, _, n) -> {
 			if (n != null)
 				loadSongs(listGenres, listSongs, chkShowSubfolders.isSelected());
 		});
-		chkShowSubfolders.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+		chkShowSubfolders.selectedProperty().addListener((_, _, isSelected) -> {
 			config.setShowSubfolders(isSelected);
 			config.save();
 			if (listGenres.getSelectionModel().getSelectedItem() != null)
@@ -551,7 +551,7 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		// SCEGLI CARTELLA
 		// -------------------------------------------------------
-		btnSelectFolder.setOnAction(e -> {
+		btnSelectFolder.setOnAction(_ -> {
 			DirectoryChooser chooser = new DirectoryChooser();
 			File selected = chooser.showDialog(stage);
 			if (selected != null) {
@@ -695,7 +695,7 @@ public class KaraokePlayer {
 // -------------------------------------------------------
 // TIMELINE SICURA
 // -------------------------------------------------------
-			timeline = new Timeline(new KeyFrame(Duration.millis(100), e -> {
+			timeline = new Timeline(new KeyFrame(Duration.millis(100), _ -> {
 
 				// Protezione: se il player non sta riproducendo, non aggiornare
 				if (player != newPlayer || newPlayer.getStatus() != MediaPlayer.Status.PLAYING)

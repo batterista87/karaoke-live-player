@@ -12,7 +12,7 @@ final class SongCatalog {
 	}
 
 	static List<SongListEntry> load(File genre, boolean includeSubfolders) {
-		File[] mp3Files = genre.listFiles((directory, name) -> name.toLowerCase().endsWith(".mp3"));
+		File[] mp3Files = genre.listFiles((_, name) -> name.toLowerCase().endsWith(".mp3"));
 		if (mp3Files == null) {
 			System.err.println("Impossibile leggere la cartella dei brani: " + genre.getAbsolutePath());
 			return List.of();
@@ -27,7 +27,7 @@ final class SongCatalog {
 				Arrays.sort(subfolders, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER)
 						.thenComparing(File::getName));
 				for (File subfolder : subfolders) {
-					File[] nestedMp3s = subfolder.listFiles((directory, name) -> name.toLowerCase().endsWith(".mp3"));
+					File[] nestedMp3s = subfolder.listFiles((_, name) -> name.toLowerCase().endsWith(".mp3"));
 					if (nestedMp3s == null) {
 						System.err.println("Impossibile leggere la sottocartella dei brani: "
 								+ subfolder.getAbsolutePath());

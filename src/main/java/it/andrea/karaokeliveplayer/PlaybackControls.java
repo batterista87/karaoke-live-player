@@ -40,7 +40,7 @@ final class PlaybackControls extends VBox {
 		HBox volumeControls = new HBox(10, volumeLabel, volumeSlider, volumeValue);
 		volumeControls.setAlignment(Pos.CENTER);
 
-		volumeSlider.valueProperty().addListener((obs, oldValue, newValue) ->
+		volumeSlider.valueProperty().addListener((_, _, newValue) ->
 				volumeValue.setText(newValue.intValue() + "%"));
 
 		progressSlider.setFocusTraversable(false);
