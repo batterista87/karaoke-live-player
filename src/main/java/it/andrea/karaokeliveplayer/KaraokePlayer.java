@@ -424,8 +424,6 @@ public class KaraokePlayer {
 				return;
 			}
 
-			cmbPopoutFont.setDisable(true);
-
 			lyricsWindow = new Stage();
 			lyricsWindow.setTitle("Lyrics - Monitor");
 
@@ -497,7 +495,6 @@ public class KaraokePlayer {
 				lyricsWindow = null;
 				lyricsPaneSecondary = null;
 
-				cmbPopoutFont.setDisable(false);
 			});
 		});
 
