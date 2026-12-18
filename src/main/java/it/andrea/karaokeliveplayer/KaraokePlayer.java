@@ -450,6 +450,8 @@ public class KaraokePlayer {
 			}
 		});
 
+		btnFull.setOnAction(e -> stage.setFullScreen(!stage.isFullScreen()));
+
 		// -------------------------------------------------------
 		// EVENTI LISTE
 		// -------------------------------------------------------
