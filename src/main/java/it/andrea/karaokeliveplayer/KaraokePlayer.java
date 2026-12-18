@@ -463,7 +463,12 @@ public class KaraokePlayer {
 			// crea scena popout
 			Scene sc = new Scene(lyricsPaneSecondary, 900, 700);
 			sc.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-				if (e.getTarget() instanceof Node target && isWithin(target, lyricsPaneSecondary))
+				if (e.getCode() == KeyCode.F11) {
+					popupWindow.setFullScreen(!popupWindow.isFullScreen());
+					e.consume();
+					return;
+				}
+				if (e.getTarget() instanceof Node target && isWithin(target, popupPane))
 					e.consume();
 			});
 			lyricsWindow.setScene(sc);
