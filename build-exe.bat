@@ -7,7 +7,7 @@ echo ============================================
 echo.
 
 REM Percorso della JDK BellSoft Full
-set JDK="C:\jdk\bellsoft-jdk-25.0.2-full"
+set JDK="C:\jdk\bellsoft-jdk-25.0.5.1-full"
 
 REM Cartella del progetto
 set PROJECT_DIR=%~dp0
@@ -19,10 +19,11 @@ echo Cartella progetto: %PROJECT_DIR%
 echo Cartella output: %DIST%
 echo.
 
-echo Creazione del JAR aggiornato...
-call mvn -DskipTests package
+REM Compila il progetto e crea il JAR prima di generare l'eseguibile
+echo Avvio Maven clean package...
+call mvn clean package -DskipTests
 if errorlevel 1 (
-    echo Errore durante la creazione del JAR.
+    echo Errore: Maven clean package non riuscito.
     exit /b 1
 )
 

@@ -2,7 +2,6 @@ package it.andrea.karaokeliveplayer;
 
 import java.io.File;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 
 import javafx.animation.Animation;
@@ -11,16 +10,19 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Slider;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -43,13 +45,18 @@ public class KaraokePlayer {
 	private Timeline timeline;
 	private Path currentMp3;
 	private double lyricsFontSize;
-	private double smoothTarget = 0;
+	private double lyricsLineSpacing;
+	private int genreFontSize;
+	private int songFontSize;
+	private int songHeaderFontSize;
 
 	private Stage lyricsWindow = null;
 	private ScrollPane lyricsPaneSecondary = null;
+	private long lyricsGeneration;
 
 	private int popoutFontSize;
 	private List<LyricsLine> currentLyrics;
+	private int activeLyricsIndex = -1;
 
 	// MAIN LYRICS FLOW (UNICO)
 	private TextFlow flow = new TextFlow();
@@ -67,13 +74,19 @@ public class KaraokePlayer {
 		ConfigManager config = new ConfigManager();
 
 		lyricsFontSize = config.getLyricsFontSize();
+		lyricsLineSpacing = config.getLyricsLineSpacing();
 		popoutFontSize = config.getPopoutFontSize();
+		genreFontSize = config.getGenreFontSize();
+		songFontSize = config.getSongFontSize();
+		songHeaderFontSize = config.getSongHeaderFontSize();
 
 		// -------------------------------------------------------
 		// LISTA GENERI
 		// -------------------------------------------------------
 		ListView<File> listGenres = new ListView<>();
+		listGenres.setMinWidth(220);
 		listGenres.setPrefWidth(220);
+		listGenres.setMaxWidth(220);
 
 		String savedRoot = config.getRootFolder();
 		if (!savedRoot.isEmpty()) {
@@ -99,7 +112,7 @@ public class KaraokePlayer {
 					setText(null);
 				} else {
 					setText(item.getName());
-					setFont(Font.font("Arial", FontWeight.BOLD, 20));
+					setFont(Font.font("Arial", FontWeight.BOLD, genreFontSize));
 					setTextFill(Color.WHITE);
 				}
 			}
@@ -108,8 +121,10 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		// LISTA CANZONI
 		// -------------------------------------------------------
-		ListView<File> listSongs = new ListView<>();
+		ListView<SongListEntry> listSongs = new ListView<>();
+		listSongs.setMinWidth(420);
 		listSongs.setPrefWidth(420);
+		listSongs.setMaxWidth(420);
 
 		listSongs.setStyle("""
 				    -fx-control-inner-background: black;
@@ -117,34 +132,29 @@ public class KaraokePlayer {
 				    -fx-selection-bar-text: white;
 				""");
 
-		listSongs.setCellFactory(param -> new ListCell<>() {
-			@Override
-			protected void updateItem(File item, boolean empty) {
-				super.updateItem(item, empty);
-				if (empty || item == null) {
-					setText(null);
-				} else {
-					setText(item.getName().replaceAll("\\.mp3$", ""));
-					setFont(Font.font("Arial", FontWeight.BOLD, 20));
-					setTextFill(Color.WHITE);
-				}
-			}
-		});
-
+		listSongs.setCellFactory(
+				param -> new SongListCell(() -> songFontSize, () -> songHeaderFontSize));
 		listGenres.getStyleClass().add("focus-highlight");
 		listSongs.getStyleClass().add("focus-highlight");
 
 		// -------------------------------------------------------
 		// LYRICS PANEL (PRINCIPALE)
 		// -------------------------------------------------------
+		flow.setMinWidth(0);
 		flow.setPadding(new Insets(25));
 		flow.setStyle("-fx-background-color:#000000;");
+		flow.setLineSpacing(lyricsLineSpacing);
 
 		lyricsPane = new ScrollPane(flow); // ✅ ORA è globale
+		lyricsPane.setMinWidth(0);
 		lyricsPane.setFitToWidth(true);
 		lyricsPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 		lyricsPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 		lyricsPane.setStyle("-fx-background:#000000;");
+		lyricsPane.addEventFilter(ScrollEvent.SCROLL, event -> {
+			if (event.getDeltaY() != 0)
+				event.consume();
+		});
 
 		// -------------------------------------------------------
 		// CONTROLLI RIPRODUZIONE
@@ -152,16 +162,10 @@ public class KaraokePlayer {
 		Label lblNowPlaying = new Label("In riproduzione: ---");
 		lblNowPlaying.setFont(Font.font("Arial", FontWeight.BOLD, 14));
 		lblNowPlaying.setTextFill(Color.YELLOW);
-
-		Slider slider = new Slider();
-
-		Label lblTime = new Label("00:00");
-		lblTime.setTextFill(Color.WHITE);
-		lblTime.setFont(Font.font(16));
-
-		Label lblTotal = new Label("00:00");
-		lblTotal.setTextFill(Color.WHITE);
-		lblTotal.setFont(Font.font(16));
+		lblNowPlaying.setMinWidth(0);
+		lblNowPlaying.setPrefWidth(400);
+		lblNowPlaying.setMaxWidth(400);
+		lblNowPlaying.setTextOverrun(OverrunStyle.ELLIPSIS);
 
 		Button btnPlay = new Button("▶");
 		btnPlay.setStyle("-fx-background-color:#28a745; -fx-text-fill:white; -fx-font-size:18px;");
@@ -169,37 +173,14 @@ public class KaraokePlayer {
 		Button btnStop = new Button("■");
 		btnStop.setStyle("-fx-background-color:#dc3545; -fx-text-fill:white; -fx-font-size:18px;");
 
-		HBox mediaControls = new HBox(15, btnPlay, btnStop, lblTime, slider, lblTotal);
-		mediaControls.setAlignment(Pos.CENTER);
-
-		// --- FINE BLOCCO A ---
-
-		// -------------------------------------------------------
-		// VOLUME
-		// -------------------------------------------------------
-		Slider volumeSlider = new Slider(0, 100, 100);
-		volumeSlider.setStyle("-fx-control-inner-background: #333;");
-		volumeSlider.setPrefWidth(200);
-
-		Label lblVolumeValue = new Label("100%");
-		lblVolumeValue.setTextFill(Color.WHITE);
-		lblVolumeValue.setFont(Font.font("Arial", 14));
-
-		Label lblVolume = new Label("Volume");
-		lblVolume.setTextFill(Color.WHITE);
-		lblVolume.setFont(Font.font("Arial", 14));
-
-		HBox volumeControls = new HBox(10, lblVolume, volumeSlider, lblVolumeValue);
-		volumeControls.setAlignment(Pos.CENTER);
-
-		volumeSlider.valueProperty().addListener((obs, oldV, newV) -> {
+		PlaybackControls playbackControls = new PlaybackControls(btnPlay, btnStop);
+		playbackControls.volumeValueProperty().addListener((obs, oldV, newV) -> {
 			int val = newV.intValue();
-			lblVolumeValue.setText(val + "%");
 			if (player != null)
 				player.setVolume(val / 100.0);
 		});
 
-		VBox controlsColumn = new VBox(lblNowPlaying, mediaControls, volumeControls);
+		VBox controlsColumn = new VBox(lblNowPlaying, playbackControls);
 		controlsColumn.setSpacing(10);
 		controlsColumn.setPadding(new Insets(10));
 		controlsColumn.setStyle("-fx-background-color:#222;");
@@ -209,7 +190,7 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		VBox centerColumn = new VBox(listSongs, controlsColumn);
 		centerColumn.setSpacing(10);
-		centerColumn.setPadding(new Insets(10));
+		centerColumn.setPadding(new Insets(0, 10, 10, 10));
 		VBox.setVgrow(listSongs, Priority.ALWAYS);
 
 		// -------------------------------------------------------
@@ -228,13 +209,52 @@ public class KaraokePlayer {
 		btnSelectFolder.setStyle(
 				"-fx-background-color:#333; -fx-background-radius:8; -fx-text-fill:white; -fx-font-size:14px; -fx-padding:6 14;");
 
-		Button btnZoomIn = new Button("＋");
-		btnZoomIn.setStyle(
-				"-fx-background-color:#444; -fx-background-radius:6; -fx-text-fill:white; -fx-font-size:18px; -fx-padding:4 10;");
+		CheckBox chkShowSubfolders = new CheckBox("Visualizza sottocartelle");
+		chkShowSubfolders.setSelected(config.getShowSubfolders());
+		chkShowSubfolders.setStyle("-fx-text-fill:white;");
+		chkShowSubfolders.setFocusTraversable(false);
 
-		Button btnZoomOut = new Button("－");
-		btnZoomOut.setStyle(
-				"-fx-background-color:#444; -fx-background-radius:6; -fx-text-fill:white; -fx-font-size:18px; -fx-padding:4 10;");
+		ComboBox<Integer> cmbGenreFontSize = new ComboBox<>();
+		for (int size = 12; size <= 36; size += 2)
+			cmbGenreFontSize.getItems().add(size);
+		cmbGenreFontSize.setValue(genreFontSize);
+		cmbGenreFontSize.setFocusTraversable(false);
+		cmbGenreFontSize.valueProperty().addListener((obs, oldSize, newSize) -> {
+			if (newSize == null)
+				return;
+			genreFontSize = newSize;
+			listGenres.refresh();
+			config.setGenreFontSize(newSize);
+			config.save();
+		});
+
+		ComboBox<Integer> cmbSongFontSize = new ComboBox<>();
+		for (int size = 12; size <= 36; size += 2)
+			cmbSongFontSize.getItems().add(size);
+		cmbSongFontSize.setValue(songFontSize);
+		cmbSongFontSize.setFocusTraversable(false);
+		cmbSongFontSize.valueProperty().addListener((obs, oldSize, newSize) -> {
+			if (newSize == null)
+				return;
+			songFontSize = newSize;
+			listSongs.refresh();
+			config.setSongFontSize(newSize);
+			config.save();
+		});
+
+		ComboBox<Integer> cmbSongHeaderFontSize = new ComboBox<>();
+		for (int size = 12; size <= 36; size += 2)
+			cmbSongHeaderFontSize.getItems().add(size);
+		cmbSongHeaderFontSize.setValue(songHeaderFontSize);
+		cmbSongHeaderFontSize.setFocusTraversable(false);
+		cmbSongHeaderFontSize.valueProperty().addListener((obs, oldSize, newSize) -> {
+			if (newSize == null)
+				return;
+			songHeaderFontSize = newSize;
+			listSongs.refresh();
+			config.setSongHeaderFontSize(newSize);
+			config.save();
+		});
 
 		Button btnPopoutLyrics = new Button("Apri finestra Lyrics");
 		btnPopoutLyrics.setStyle("-fx-background-color:#555; -fx-text-fill:white; -fx-font-size:14px;");
@@ -245,17 +265,30 @@ public class KaraokePlayer {
 		cmbPopoutFont.setValue(popoutFontSize);
 
 		cmbPopoutFont.valueProperty().addListener((obs, oldV, newV) -> {
-			config.setPopoutFontSize(newV);
-			config.save();
+			if (newV == null)
+				return;
+			lyricsFontSize = newV;
 			popoutFontSize = newV;
-
-			if (lyricsWindow != null) {
-				flow.getChildren().forEach(n -> {
-					if (n instanceof Text t)
-						t.setFont(Font.font("Arial", popoutFontSize));
-				});
-			}
+			config.setLyricsFontSize(lyricsFontSize);
+			config.setPopoutFontSize(popoutFontSize);
+			config.save();
+			applyLyricsZoom();
 		});
+
+		ComboBox<Integer> cmbLyricsLineSpacing = new ComboBox<>();
+		for (int i = 0; i <= 30; i += 2)
+			cmbLyricsLineSpacing.getItems().add(i);
+		cmbLyricsLineSpacing.setValue((int) lyricsLineSpacing);
+
+		cmbLyricsLineSpacing.valueProperty().addListener((obs, oldV, newV) -> {
+			if (newV == null)
+				return;
+			lyricsLineSpacing = newV;
+			flow.setLineSpacing(lyricsLineSpacing);
+			config.setLyricsLineSpacing(lyricsLineSpacing);
+			config.save();
+		});
+		cmbLyricsLineSpacing.setFocusTraversable(false);
 
 		Button btnFull = new Button("⛶");
 		btnFull.setStyle("-fx-font-size:20px; -fx-padding:6; -fx-background-color:#444; -fx-text-fill:white;");
@@ -263,8 +296,10 @@ public class KaraokePlayer {
 		Region bottomSpacer = new Region();
 		HBox.setHgrow(bottomSpacer, Priority.ALWAYS);
 
-		HBox bottomBar = new HBox(10, btnSelectFolder, btnZoomIn, btnZoomOut, new Label("Font Lyrics:"), cmbPopoutFont,
-				btnPopoutLyrics, bottomSpacer, btnFull);
+		HBox bottomBar = new HBox(10, btnSelectFolder, chkShowSubfolders, new Label("Font generi:"),
+				cmbGenreFontSize, new Label("Font brani:"), cmbSongFontSize, new Label("Font intestazioni:"),
+				cmbSongHeaderFontSize, new Label("Font Lyrics:"), cmbPopoutFont,
+				new Label("Spaziatura righe:"), cmbLyricsLineSpacing, btnPopoutLyrics, bottomSpacer, btnFull);
 		bottomBar.setPadding(new Insets(10));
 		bottomBar.setStyle("-fx-background-color:#222;");
 		bottomBar.setAlignment(Pos.CENTER_LEFT);
@@ -283,22 +318,13 @@ public class KaraokePlayer {
 		btnStop.setFocusTraversable(false);
 
 		btnSelectFolder.setFocusTraversable(false);
-		btnZoomIn.setFocusTraversable(false);
-		btnZoomOut.setFocusTraversable(false);
 		btnPopoutLyrics.setFocusTraversable(false);
 		btnFull.setFocusTraversable(false);
-
-		slider.setFocusTraversable(false);
-		volumeSlider.setFocusTraversable(false);
 
 		flow.setFocusTraversable(false);
 		lyricsPane.setFocusTraversable(false);
 
-		lblTime.setFocusTraversable(false);
-		lblTotal.setFocusTraversable(false);
 		lblNowPlaying.setFocusTraversable(false);
-		lblVolume.setFocusTraversable(false);
-		lblVolumeValue.setFocusTraversable(false);
 
 		cmbPopoutFont.setFocusTraversable(false);
 
@@ -318,20 +344,51 @@ public class KaraokePlayer {
 		stage.setScene(scene);
 		stage.setTitle("Karaoke Live Player");
 		stage.show();
+		stage.setOnCloseRequest(e -> {
+			try {
+				disposeCurrentAudio();
+			} finally {
+				try {
+					if (lyricsWindow != null)
+						lyricsWindow.close();
+				} finally {
+					Platform.exit();
+				}
+			}
+		});
 
 		// -------------------------------------------------------
 		// HOTKEYS
 		// -------------------------------------------------------
 		scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+			if (e.getTarget() instanceof Node target) {
+				if (isWithin(target, lyricsPane)) {
+					e.consume();
+					return;
+				}
+				Node focusOwner = scene.getFocusOwner();
+				if ((isWithin(target, listSongs) || isWithin(focusOwner, listSongs))
+						&& (e.getCode() == KeyCode.UP || e.getCode() == KeyCode.DOWN)) {
+					int direction = e.getCode() == KeyCode.UP ? -1 : 1;
+					int selectedIndex = listSongs.getSelectionModel().getSelectedIndex();
+					int nextIndex = selectedIndex < 0
+							? (direction > 0 ? 0 : listSongs.getItems().size() - 1)
+							: selectedIndex + direction;
+					if (nextIndex >= 0 && nextIndex < listSongs.getItems().size()
+							&& !(listSongs.getItems().get(nextIndex) instanceof SongEntry)) {
+						moveSongSelection(listSongs, direction);
+						e.consume();
+						return;
+					}
+				}
+			}
 
 			if (e.getCode() == KeyCode.SPACE) {
-				if (player != null) {
-					player.stop();
-					slider.setValue(0);
-					lblNowPlaying.setText("In riproduzione: ---");
-					lblTime.setText("00:00");
-					lblTotal.setText("--:--");
-				}
+				disposeCurrentAudio();
+				playbackControls.setProgress(0);
+				lblNowPlaying.setText("In riproduzione: ---");
+				playbackControls.setCurrentTime("00:00");
+				playbackControls.setTotalTime("--:--");
 				e.consume();
 			}
 
@@ -342,15 +399,15 @@ public class KaraokePlayer {
 
 			// Volume giù - A
 			if (e.getCode() == KeyCode.A) {
-				double v = Math.max(0, volumeSlider.getValue() - 2);
-				volumeSlider.setValue(v);
+				double v = Math.max(0, playbackControls.getVolumeValue() - 2);
+				playbackControls.setVolumeValue(v);
 				e.consume();
 			}
 
 			// Volume su - S
 			if (e.getCode() == KeyCode.S) {
-				double v = Math.min(100, volumeSlider.getValue() + 2);
-				volumeSlider.setValue(v);
+				double v = Math.min(100, playbackControls.getVolumeValue() + 2);
+				playbackControls.setVolumeValue(v);
 				e.consume();
 			}
 		});
@@ -367,24 +424,31 @@ public class KaraokePlayer {
 				return;
 			}
 
-			// ✅ disabilita zoom finestra principale
-			btnZoomIn.setDisable(true);
-			btnZoomOut.setDisable(true);
+			cmbPopoutFont.setDisable(true);
 
 			lyricsWindow = new Stage();
 			lyricsWindow.setTitle("Lyrics - Monitor");
 
 			// ✅ crea ScrollPane popout e sposta il flow
 			lyricsPaneSecondary = new ScrollPane(flow);
+			lyricsPaneSecondary.setMinWidth(0);
+			lyricsPaneSecondary.setFocusTraversable(false);
 			lyricsPaneSecondary.setFitToWidth(true);
 			lyricsPaneSecondary.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 			lyricsPaneSecondary.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); // ✅ Rimuove scrollbar verticale
 			lyricsPaneSecondary.setStyle("-fx-background:black;");
+			lyricsPaneSecondary.addEventFilter(ScrollEvent.SCROLL, event -> {
+				if (event.getDeltaY() != 0)
+					event.consume();
+			});
 
 			// ✅ rimuove il flow dalla finestra principale
 			lyricsPane.setContent(null);
 
 			// ✅ sincronizzazione immediata (scroll + highlight + font)
+			long generation = lyricsGeneration;
+			Stage popupWindow = lyricsWindow;
+			ScrollPane popupPane = lyricsPaneSecondary;
 			double now = (player != null) ? player.getCurrentTime().toMillis() : 0;
 
 			// scroll identico a quello principale
@@ -401,11 +465,20 @@ public class KaraokePlayer {
 
 			// crea scena popout
 			Scene sc = new Scene(lyricsPaneSecondary, 900, 700);
+			sc.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+				if (e.getTarget() instanceof Node target && isWithin(target, lyricsPaneSecondary))
+					e.consume();
+			});
 			lyricsWindow.setScene(sc);
 			lyricsWindow.show();
 
 			// assicurati che dopo il render lo scroll sia corretto
-			Platform.runLater(() -> updateLyricsHighlightAndScroll(now));
+			Platform.runLater(() -> {
+				if (lyricsGeneration != generation || lyricsWindow != popupWindow || lyricsPaneSecondary != popupPane)
+					return;
+				double currentTime = (player != null) ? player.getCurrentTime().toMillis() : 0;
+				updateLyricsHighlightAndScroll(currentTime);
+			});
 
 			// -------------------------------------------------------
 			// CHIUSURA DELLA POP-OUT
@@ -424,9 +497,7 @@ public class KaraokePlayer {
 				lyricsWindow = null;
 				lyricsPaneSecondary = null;
 
-				// ✅ riattiva zoom
-				btnZoomIn.setDisable(false);
-				btnZoomOut.setDisable(false);
+				cmbPopoutFont.setDisable(false);
 			});
 		});
 
@@ -434,20 +505,18 @@ public class KaraokePlayer {
 		// PLAY
 		// -------------------------------------------------------
 		btnPlay.setOnAction(e -> {
-			if (currentMp3 != null)
-				playMp3(currentMp3, slider, volumeSlider, lblTime, lblTotal, lblNowPlaying);
+			if (isWithin(scene.getFocusOwner(), listSongs))
+				playSelected(listSongs, playbackControls, lblNowPlaying);
 		});
 
 		// -------------------------------------------------------
 		// STOP
 		// -------------------------------------------------------
 		btnStop.setOnAction(e -> {
-			if (player != null) {
-				player.stop();
-				slider.setValue(0);
-				lblTime.setText("00:00");
-				lblNowPlaying.setText("In riproduzione: ---");
-			}
+			disposeCurrentAudio();
+			playbackControls.setProgress(0);
+			playbackControls.setCurrentTime("00:00");
+			lblNowPlaying.setText("In riproduzione: ---");
 		});
 
 		btnFull.setOnAction(e -> stage.setFullScreen(!stage.isFullScreen()));
@@ -457,39 +526,28 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		listGenres.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
 			if (n != null)
-				loadSongs(listGenres, listSongs);
+				loadSongs(listGenres, listSongs, chkShowSubfolders.isSelected());
+		});
+		chkShowSubfolders.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+			config.setShowSubfolders(isSelected);
+			config.save();
+			if (listGenres.getSelectionModel().getSelectedItem() != null)
+				loadSongs(listGenres, listSongs, isSelected);
 		});
 
 		listSongs.setOnMouseClicked(e -> {
-			if (e.getClickCount() == 2) {
+			if (e.getClickCount() == 2 && isSongCell(e.getPickResult().getIntersectedNode())
+					&& listSongs.getSelectionModel().getSelectedItem() instanceof SongEntry) {
 				listGenres.requestFocus();
-				playSelected(listSongs, slider, volumeSlider, lblTime, lblTotal, lblNowPlaying);
+				playSelected(listSongs, playbackControls, lblNowPlaying);
 			}
 		});
 
 		listSongs.setOnKeyPressed(e -> {
-			if (e.getCode() == KeyCode.ENTER) {
+			if (e.getCode() == KeyCode.ENTER
+					&& listSongs.getSelectionModel().getSelectedItem() instanceof SongEntry) {
 				listGenres.requestFocus();
-				playSelected(listSongs, slider, volumeSlider, lblTime, lblTotal, lblNowPlaying);
-			}
-		});
-
-		// -------------------------------------------------------
-		// ZOOM LYRICS (MAIN WINDOW)
-		// -------------------------------------------------------
-		btnZoomIn.setOnAction(e -> {
-			lyricsFontSize += 2;
-			applyLyricsZoom();
-			config.setLyricsFontSize(lyricsFontSize);
-			config.save();
-		});
-
-		btnZoomOut.setOnAction(e -> {
-			if (lyricsFontSize > 10) {
-				lyricsFontSize -= 2;
-				applyLyricsZoom();
-				config.setLyricsFontSize(lyricsFontSize);
-				config.save();
+				playSelected(listSongs, playbackControls, lblNowPlaying);
 			}
 		});
 
@@ -523,97 +581,118 @@ public class KaraokePlayer {
 		});
 	}
 
-	private void playSelected(ListView<File> listSongs, Slider slider, Slider volumeSlider, Label lblTime,
-			Label lblTotal, Label lblNowPlaying) {
-
-		File f = listSongs.getSelectionModel().getSelectedItem();
-		if (f != null)
-			playMp3(f.toPath(), slider, volumeSlider, lblTime, lblTotal, lblNowPlaying);
+	private static boolean isWithin(Node node, Node ancestor) {
+		for (Node current = node; current != null; current = current.getParent()) {
+			if (current == ancestor)
+				return true;
+		}
+		return false;
 	}
 
-	private void loadSongs(ListView<File> genres, ListView<File> songs) {
-		File genre = genres.getSelectionModel().getSelectedItem();
-		if (genre != null) {
-			List<File> mp3s = Arrays.stream(genre.listFiles((d, n) -> n.toLowerCase().endsWith(".mp3"))).toList();
-			songs.getItems().setAll(mp3s);
+	private static boolean isSongCell(Node node) {
+		for (Node current = node; current != null; current = current.getParent()) {
+			if (current instanceof ListCell<?> cell)
+				return cell.getItem() instanceof SongEntry;
+		}
+		return false;
+	}
+
+	private static void moveSongSelection(ListView<SongListEntry> listSongs, int direction) {
+		int selectedIndex = listSongs.getSelectionModel().getSelectedIndex();
+		int index = selectedIndex < 0
+				? (direction > 0 ? 0 : listSongs.getItems().size() - 1)
+				: selectedIndex + direction;
+
+		while (index >= 0 && index < listSongs.getItems().size()) {
+			if (listSongs.getItems().get(index) instanceof SongEntry) {
+				listSongs.getSelectionModel().clearAndSelect(index);
+				listSongs.getFocusModel().focus(index);
+				listSongs.scrollTo(index);
+				return;
+			}
+			index += direction;
 		}
 	}
 
-	private void playMp3(Path mp3, Slider slider, Slider volumeSlider, Label lblTime, Label lblTotal,
+	private void playSelected(ListView<SongListEntry> listSongs, PlaybackControls playbackControls,
 			Label lblNowPlaying) {
+
+		SongListEntry selected = listSongs.getSelectionModel().getSelectedItem();
+		if (selected instanceof SongEntry songEntry)
+			playMp3(songEntry.file().toPath(), playbackControls, lblNowPlaying);
+	}
+
+	private void loadSongs(ListView<File> genres, ListView<SongListEntry> songs, boolean includeSubfolders) {
+		File genre = genres.getSelectionModel().getSelectedItem();
+		if (genre != null) {
+			songs.getItems().setAll(SongCatalog.load(genre, includeSubfolders));
+			songs.getSelectionModel().clearSelection();
+			songs.getFocusModel().focus(-1);
+			songs.scrollTo(0);
+		}
+	}
+
+	private void playMp3(Path mp3, PlaybackControls playbackControls, Label lblNowPlaying) {
+		long generation = ++lyricsGeneration;
 
 		try {
 // -------------------------------------------------------
 // STOP & CLEANUP PRECEDENTE PLAYER + TIMELINE
 // -------------------------------------------------------
-			if (player != null) {
-				try {
-					player.stop();
-					player.dispose(); // 🔥 fondamentale per evitare file lock
-				} catch (Exception ignored) {
-				}
-			}
-
-			if (timeline != null) {
-				timeline.stop();
-				timeline = null;
-			}
+			disposeCurrentAudio();
 
 			currentMp3 = mp3;
-			lyricsPane.setVvalue(0);
-			smoothTarget = 0;
 
-			lblNowPlaying.setText("In riproduzione: " + mp3.getFileName().toString().replace(".mp3", ""));
+			lblNowPlaying.setText("In riproduzione: " + mp3.getFileName().toString().replace(".mp3", "").replace(".MP3", ""));
 
 // -------------------------------------------------------
 // CARICA LYRICS
 // -------------------------------------------------------
 			String raw = Lyrics3Reader.readLyrics(mp3);
 			currentLyrics = Lyrics3Parser.parse(raw);
+			activeLyricsIndex = -1;
 
 			flow.getChildren().clear();
+			Font lyricsFont = Font.font("Arial", lyricsWindow != null ? popoutFontSize : lyricsFontSize);
 			for (LyricsLine l : currentLyrics) {
 				Text t = new Text(l.text + "\n");
-				t.setFill(Color.WHITE);
-				t.setFont(Font.font("Arial", lyricsFontSize));
+				t.setFill(Color.rgb(180, 180, 180));
+				t.setFont(lyricsFont);
 				flow.getChildren().add(t);
 			}
+			resetLyricsScrollPosition();
 
 // -------------------------------------------------------
 // CREA NUOVO MEDIAPLAYER
 // -------------------------------------------------------
-			player = new MediaPlayer(new Media(mp3.toUri().toString()));
+			MediaPlayer newPlayer = new MediaPlayer(new Media(mp3.toUri().toString()));
+			player = newPlayer;
 
 // Quando il player è pronto
-			player.setOnReady(() -> {
-				double total = player.getTotalDuration().toMillis();
-				slider.setMax(total);
-				lblTotal.setText(formatTime(total));
-				player.setVolume(volumeSlider.getValue() / 100.0);
+			newPlayer.setOnReady(() -> {
+				if (player != newPlayer)
+					return;
+				double total = newPlayer.getTotalDuration().toMillis();
+				playbackControls.setDuration(total, formatTime(total));
+				newPlayer.setVolume(playbackControls.getVolumeValue() / 100.0);
 			});
 
 // Quando il brano finisce
-			player.setOnEndOfMedia(() -> {
-				if (timeline != null) {
-					timeline.stop();
-					timeline = null;
-				}
-				slider.setValue(0);
-				lblTime.setText("00:00");
+			newPlayer.setOnEndOfMedia(() -> {
+				if (player != newPlayer)
+					return;
+				disposeCurrentAudio();
+				playbackControls.setProgress(0);
+				playbackControls.setCurrentTime("00:00");
 				lblNowPlaying.setText("In riproduzione: ---");
 			});
 
 // Gestione errori
-			player.setOnError(() -> {
-				System.err.println("Errore MediaPlayer: " + player.getError());
-				if (timeline != null) {
-					timeline.stop();
-					timeline = null;
-				}
-				try {
-					player.dispose();
-				} catch (Exception ignored) {
-				}
+			newPlayer.setOnError(() -> {
+				if (player != newPlayer)
+					return;
+				System.err.println("Errore MediaPlayer: " + newPlayer.getError());
+				disposeCurrentAudio();
 			});
 
 // -------------------------------------------------------
@@ -622,16 +701,16 @@ public class KaraokePlayer {
 			timeline = new Timeline(new KeyFrame(Duration.millis(100), e -> {
 
 				// Protezione: se il player non sta riproducendo, non aggiornare
-				if (player.getStatus() != MediaPlayer.Status.PLAYING)
+				if (player != newPlayer || newPlayer.getStatus() != MediaPlayer.Status.PLAYING)
 					return;
 
-				double now = player.getCurrentTime().toMillis();
+				double now = newPlayer.getCurrentTime().toMillis();
 
 				// Aggiorna slider
-				slider.setValue(now);
+				playbackControls.setProgress(now);
 
 				// Aggiorna tempo trascorso
-				lblTime.setText(formatTime(now));
+				playbackControls.setCurrentTime(formatTime(now));
 
 				// Aggiorna lyrics + scroll
 				updateLyricsHighlightAndScroll(now);
@@ -644,11 +723,74 @@ public class KaraokePlayer {
 // -------------------------------------------------------
 // AVVIA RIPRODUZIONE
 // -------------------------------------------------------
-			player.seek(Duration.ZERO);
-			player.play();
+			newPlayer.seek(Duration.ZERO);
+			newPlayer.play();
+			Platform.runLater(() -> {
+				if (lyricsGeneration != generation || player != newPlayer)
+					return;
+				double currentTime = newPlayer.getCurrentTime().toMillis();
+				if (currentTime <= 0)
+					resetLyricsScrollPosition();
+				else
+					updateLyricsHighlightAndScroll(currentTime);
+			});
 
 		} catch (Exception ex) {
 			ex.printStackTrace();
+			disposeCurrentAudio();
+		}
+	}
+
+	private void resetLyricsScrollPosition() {
+		lyricsPane.setVvalue(0);
+		if (lyricsPaneSecondary != null)
+			lyricsPaneSecondary.setVvalue(0);
+	}
+
+	private void disposeCurrentAudio() {
+		currentMp3 = null;
+
+		Timeline oldTimeline = timeline;
+		timeline = null;
+		if (oldTimeline != null) {
+			try {
+				oldTimeline.stop();
+			} catch (RuntimeException ex) {
+				System.err.println("Errore durante l'arresto della timeline: " + ex.getMessage());
+			}
+		}
+
+		MediaPlayer oldPlayer = player;
+		player = null;
+
+		if (oldPlayer != null) {
+			try {
+				oldPlayer.setOnReady(null);
+			} catch (RuntimeException ex) {
+				System.err.println("Errore durante la rimozione dell'handler ready: " + ex.getMessage());
+			}
+			try {
+				oldPlayer.setOnEndOfMedia(null);
+			} catch (RuntimeException ex) {
+				System.err.println("Errore durante la rimozione dell'handler end: " + ex.getMessage());
+			}
+			try {
+				oldPlayer.setOnError(null);
+			} catch (RuntimeException ex) {
+				System.err.println("Errore durante la rimozione dell'handler error: " + ex.getMessage());
+			}
+
+			try {
+				oldPlayer.stop();
+			} catch (RuntimeException ex) {
+				System.err.println("Errore durante l'arresto del MediaPlayer: " + ex.getMessage());
+			}
+
+			try {
+				oldPlayer.dispose();
+			} catch (RuntimeException ex) {
+				System.err.println("Errore durante lo rilascio del MediaPlayer: " + ex.getMessage());
+			}
 		}
 	}
 
@@ -660,26 +802,13 @@ public class KaraokePlayer {
 		ScrollPane activePane = (lyricsWindow != null) ? lyricsPaneSecondary : lyricsPane;
 		TextFlow activeFlow = (TextFlow) activePane.getContent();
 
-		var nodes = activeFlow.getChildren().stream().filter(n -> n instanceof Text).map(n -> (Text) n).toList();
-
-		int activeIndex = -1;
-
-		// Individua la riga attiva
-		for (int i = 0; i < currentLyrics.size(); i++) {
-			LyricsLine line = currentLyrics.get(i);
-			Text node = nodes.get(i);
-
-			boolean active = now >= line.timestampMs
-					&& (i == currentLyrics.size() - 1 || now < currentLyrics.get(i + 1).timestampMs);
-
-			if (active) {
-				node.setFill(Color.YELLOW);
-				node.setStyle("-fx-font-weight:bold;");
-				activeIndex = i;
-			} else {
-				node.setFill(Color.rgb(180, 180, 180));
-				node.setStyle("");
-			}
+		int activeIndex = findActiveLyricsIndex(now);
+		if (activeIndex != activeLyricsIndex) {
+			if (activeLyricsIndex >= 0)
+				((Text) activeFlow.getChildren().get(activeLyricsIndex)).setFill(Color.rgb(180, 180, 180));
+			if (activeIndex >= 0)
+				((Text) activeFlow.getChildren().get(activeIndex)).setFill(Color.YELLOW);
+			activeLyricsIndex = activeIndex;
 		}
 
 		if (activeIndex < 0)
@@ -687,7 +816,7 @@ public class KaraokePlayer {
 
 		// --- SCROLL PRECISO ---
 
-		Text activeNode = nodes.get(activeIndex);
+		Text activeNode = (Text) activeFlow.getChildren().get(activeIndex);
 
 		// Coordinate reali della riga attiva
 		double y = activeNode.getBoundsInParent().getMinY();
@@ -697,9 +826,14 @@ public class KaraokePlayer {
 
 		// Altezza visibile
 		double viewport = activePane.getViewportBounds().getHeight();
+		double scrollRange = contentHeight - viewport;
+		if (scrollRange <= 0) {
+			activePane.setVvalue(0);
+			return;
+		}
 
 		// Calcolo del target (0..1)
-		double target = (y - viewport * 0.3) / (contentHeight - viewport);
+		double target = (y - viewport * 0.3) / scrollRange;
 		target = Math.max(0, Math.min(1, target));
 
 		// Smooth scroll
@@ -707,5 +841,21 @@ public class KaraokePlayer {
 		double newValue = current + (target - current) * 0.15;
 
 		activePane.setVvalue(newValue);
+	}
+
+	private int findActiveLyricsIndex(double now) {
+		if (Double.isNaN(now))
+			return -1;
+
+		int low = 0;
+		int high = currentLyrics.size();
+		while (low < high) {
+			int middle = low + (high - low) / 2;
+			if (currentLyrics.get(middle).timestampMs <= now)
+				low = middle + 1;
+			else
+				high = middle;
+		}
+		return low == 0 ? -1 : low - 1;
 	}
 }
