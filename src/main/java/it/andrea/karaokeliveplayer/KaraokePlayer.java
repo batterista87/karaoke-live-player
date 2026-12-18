@@ -43,7 +43,6 @@ public class KaraokePlayer {
 
 	private MediaPlayer player;
 	private Timeline timeline;
-	private Path currentMp3;
 	private double lyricsFontSize;
 	private double lyricsLineSpacing;
 	private int genreFontSize;
@@ -638,8 +637,6 @@ public class KaraokePlayer {
 // -------------------------------------------------------
 			disposeCurrentAudio();
 
-			currentMp3 = mp3;
-
 			lblNowPlaying.setText("In riproduzione: " + mp3.getFileName().toString().replace(".mp3", "").replace(".MP3", ""));
 
 // -------------------------------------------------------
@@ -745,8 +742,6 @@ public class KaraokePlayer {
 	}
 
 	private void disposeCurrentAudio() {
-		currentMp3 = null;
-
 		Timeline oldTimeline = timeline;
 		timeline = null;
 		if (oldTimeline != null) {
