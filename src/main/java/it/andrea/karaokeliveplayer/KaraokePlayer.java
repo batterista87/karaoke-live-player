@@ -133,7 +133,7 @@ public class KaraokePlayer {
 				""");
 
 		listSongs.setCellFactory(
-				param -> new SongListCell(() -> songFontSize, () -> songHeaderFontSize));
+				_ -> new SongListCell(() -> songFontSize, () -> songHeaderFontSize));
 		listGenres.getStyleClass().add("focus-highlight");
 		listSongs.getStyleClass().add("focus-highlight");
 
