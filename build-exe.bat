@@ -19,6 +19,13 @@ echo Cartella progetto: %PROJECT_DIR%
 echo Cartella output: %DIST%
 echo.
 
+echo Creazione del JAR aggiornato...
+call mvn -DskipTests package
+if errorlevel 1 (
+    echo Errore durante la creazione del JAR.
+    exit /b 1
+)
+
 REM Elimina la cartella dist se esiste
 if exist "%DIST%" (
     echo Rimozione cartella dist esistente...
@@ -42,6 +49,11 @@ echo Avvio jpackage...
   --vendor "Andrea Bevilacqua" ^
   --description "Karaoke Live Player" ^
   --copyright "� 2026 Andrea"
+
+if errorlevel 1 (
+    echo Errore durante la creazione dell'applicazione.
+    exit /b 1
+)
 
 echo.
 echo ============================================
