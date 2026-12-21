@@ -2,7 +2,12 @@ package it.andrea.karaokeliveplayer;
 
 import java.util.function.IntSupplier;
 
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -11,10 +16,25 @@ final class SongListCell extends ListCell<SongListEntry> {
 
 	private final IntSupplier songFontSize;
 	private final IntSupplier headerFontSize;
+	private final Label songTitle = new Label();
+	private final Label lyricsMarker = new Label();
+	private final HBox songRow = new HBox(8, songTitle, lyricsMarker);
 
 	SongListCell(IntSupplier songFontSize, IntSupplier headerFontSize) {
 		this.songFontSize = songFontSize;
 		this.headerFontSize = headerFontSize;
+		songTitle.setTextFill(Color.WHITE);
+		songRow.setAlignment(Pos.CENTER_LEFT);
+		songRow.setMaxWidth(Double.MAX_VALUE);
+		HBox.setHgrow(songTitle, Priority.ALWAYS);
+		lyricsMarker.setAlignment(Pos.CENTER);
+		lyricsMarker.setMinWidth(28);
+		lyricsMarker.setPrefWidth(28);
+		lyricsMarker.setMaxWidth(28);
+		lyricsMarker.setStyle(
+				"-fx-background-color: #555; -fx-text-fill: white; -fx-background-radius: 4; "
+						+ "-fx-padding: 2 6; -fx-font-family: Arial; -fx-font-size: 12px; -fx-font-weight: bold;");
+		lyricsMarker.setTooltip(new Tooltip("Contiene lyrics"));
 	}
 
 	@Override
@@ -23,18 +43,29 @@ final class SongListCell extends ListCell<SongListEntry> {
 		setDisable(false);
 		setStyle("");
 		setOpacity(1);
-		if (empty || item == null) {
-			setText(null);
-		} else if (item instanceof SongEntry songEntry) {
-			setText(songEntry.file().getName().replaceAll("\\.mp3$", "").replaceAll("\\.MP3$", ""));
-			setFont(Font.font("Arial", FontWeight.BOLD, songFontSize.getAsInt()));
-			setTextFill(Color.WHITE);
+		setText(null);
+		setGraphic(null);
+		setTooltip(null);
+		setAccessibleText(null);
+		if (empty || item == null)
+			return;
+
+		if (item instanceof SongEntry songEntry) {
+			String title = songEntry.file().getName().replaceAll("\\.mp3$", "").replaceAll("\\.MP3$", "");
+			songTitle.setText(title);
+			songTitle.setFont(Font.font("Arial", FontWeight.BOLD, songFontSize.getAsInt()));
+			lyricsMarker.setText(songEntry.hasLyrics() ? "T" : "");
+			lyricsMarker.setVisible(songEntry.hasLyrics());
+			lyricsMarker.setManaged(true);
+			setGraphic(songRow);
+			setAccessibleText(songEntry.hasLyrics() ? title + ", contiene lyrics" : title);
 		} else if (item instanceof SectionHeader header) {
 			setText(header.title());
 			setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
 			setTextFill(Color.LIGHTGRAY);
 			setStyle("-fx-opacity: 1;");
 			setDisable(true);
+			setAccessibleText(header.title());
 		} else if (item instanceof SongListSpacer) {
 			setText(" ");
 			setDisable(true);

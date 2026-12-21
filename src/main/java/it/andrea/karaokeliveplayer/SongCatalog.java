@@ -1,6 +1,7 @@
 package it.andrea.karaokeliveplayer;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -43,20 +44,29 @@ final class SongCatalog {
 
 		if (populatedSubfolders.isEmpty()) {
 			for (File mp3 : mp3Files)
-				entries.add(new SongEntry(mp3));
+				entries.add(createSongEntry(mp3));
 		} else {
 			if (mp3Files.length > 0) {
 				entries.add(new SectionHeader(genre.getName()));
 				for (File mp3 : mp3Files)
-					entries.add(new SongEntry(mp3));
+					entries.add(createSongEntry(mp3));
 				entries.add(new SongListSpacer());
 			}
 			for (int i = 0; i < populatedSubfolders.size(); i++) {
 				entries.add(new SectionHeader(populatedSubfolders.get(i).getName()));
 				for (File mp3 : subfolderSongs.get(i))
-					entries.add(new SongEntry(mp3));
+					entries.add(createSongEntry(mp3));
 			}
 		}
 		return entries;
+	}
+
+	private static SongEntry createSongEntry(File file) {
+		try {
+			return new SongEntry(file, Lyrics3Reader.hasLyrics(file.toPath()));
+		} catch (IOException e) {
+			System.err.println("Impossibile leggere i lyrics del brano: " + file.getAbsolutePath());
+			return new SongEntry(file, false);
+		}
 	}
 }
