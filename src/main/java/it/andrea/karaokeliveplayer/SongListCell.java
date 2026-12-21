@@ -18,7 +18,10 @@ final class SongListCell extends ListCell<SongListEntry> {
 	private final IntSupplier headerFontSize;
 	private final Label songTitle = new Label();
 	private final Label lyricsMarker = new Label();
+	private final Label folderIcon = new Label("📁");
+	private final Label headerTitle = new Label();
 	private final HBox songRow = new HBox(8, songTitle, lyricsMarker);
+	private final HBox subfolderRow = new HBox(6, folderIcon, headerTitle);
 
 	SongListCell(IntSupplier songFontSize, IntSupplier headerFontSize) {
 		this.songFontSize = songFontSize;
@@ -37,6 +40,11 @@ final class SongListCell extends ListCell<SongListEntry> {
 				"-fx-background-color: #555; -fx-text-fill: white; -fx-background-radius: 4; "
 						+ "-fx-padding: 2 6; -fx-font-family: Arial; -fx-font-size: 12px; -fx-font-weight: bold;");
 		lyricsMarker.setTooltip(new Tooltip("Contiene lyrics"));
+		subfolderRow.setAlignment(Pos.CENTER_LEFT);
+		subfolderRow.setMaxWidth(Double.MAX_VALUE);
+		headerTitle.setTextFill(Color.LIGHTGRAY);
+		HBox.setHgrow(headerTitle, Priority.ALWAYS);
+		folderIcon.setTextFill(Color.LIGHTGRAY);
 	}
 
 	@Override
@@ -58,15 +66,21 @@ final class SongListCell extends ListCell<SongListEntry> {
 			songTitle.setFont(Font.font("Arial", FontWeight.BOLD, songFontSize.getAsInt()));
 			lyricsMarker.setText(songEntry.hasLyrics() ? "T" : "");
 			lyricsMarker.setVisible(songEntry.hasLyrics());
-			lyricsMarker.setManaged(true);
+			lyricsMarker.setManaged(songEntry.hasLyrics());
 			setGraphic(songRow);
 			setAccessibleText(songEntry.hasLyrics() ? title + ", contiene lyrics" : title);
 		} else if (item instanceof SectionHeader header) {
-			setText(header.subfolder() ? "📁 " + header.title() : header.title());
+			setText(header.subfolder() ? null : header.title());
 			setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
 			setTextFill(Color.LIGHTGRAY);
 			setStyle("-fx-opacity: 1;");
 			setDisable(true);
+			if (header.subfolder()) {
+				folderIcon.setFont(Font.font("Arial", FontWeight.NORMAL, headerFontSize.getAsInt()));
+				headerTitle.setText(header.title());
+				headerTitle.setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
+				setGraphic(subfolderRow);
+			}
 			setAccessibleText(header.title());
 		} else if (item instanceof SongListSpacer) {
 			setText(" ");
