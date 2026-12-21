@@ -564,7 +564,7 @@ public class KaraokePlayer {
 				File[] subs = selected.listFiles(File::isDirectory);
 				if (subs != null)
 					listGenres.getItems().setAll(subs);
-				loadSongs(selected, listSongs, chkShowSubfolders.isSelected());
+				loadSongs(selected, listSongs, false);
 			}
 		});
 
