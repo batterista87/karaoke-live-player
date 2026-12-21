@@ -62,7 +62,7 @@ final class SongListCell extends ListCell<SongListEntry> {
 			setGraphic(songRow);
 			setAccessibleText(songEntry.hasLyrics() ? title + ", contiene lyrics" : title);
 		} else if (item instanceof SectionHeader header) {
-			setText(header.title());
+			setText(header.subfolder() ? "📁 " + header.title() : header.title());
 			setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
 			setTextFill(Color.LIGHTGRAY);
 			setStyle("-fx-opacity: 1;");

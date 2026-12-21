@@ -47,13 +47,13 @@ final class SongCatalog {
 				entries.add(createSongEntry(mp3));
 		} else {
 			if (mp3Files.length > 0) {
-				entries.add(new SectionHeader(genre.getName()));
+				entries.add(new SectionHeader(genre.getName(), false));
 				for (File mp3 : mp3Files)
 					entries.add(createSongEntry(mp3));
 				entries.add(new SongListSpacer());
 			}
 			for (int i = 0; i < populatedSubfolders.size(); i++) {
-				entries.add(new SectionHeader(populatedSubfolders.get(i).getName()));
+				entries.add(new SectionHeader(populatedSubfolders.get(i).getName(), true));
 				for (File mp3 : subfolderSongs.get(i))
 					entries.add(createSongEntry(mp3));
 			}
