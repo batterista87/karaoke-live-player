@@ -564,6 +564,7 @@ public class KaraokePlayer {
 				File[] subs = selected.listFiles(File::isDirectory);
 				if (subs != null)
 					listGenres.getItems().setAll(subs);
+				loadSongs(selected, listSongs, chkShowSubfolders.isSelected());
 			}
 		});
 
@@ -625,12 +626,15 @@ public class KaraokePlayer {
 
 	private void loadSongs(ListView<File> genres, ListView<SongListEntry> songs, boolean includeSubfolders) {
 		File genre = genres.getSelectionModel().getSelectedItem();
-		if (genre != null) {
-			songs.getItems().setAll(SongCatalog.load(genre, includeSubfolders));
-			songs.getSelectionModel().clearSelection();
-			songs.getFocusModel().focus(-1);
-			songs.scrollTo(0);
-		}
+		if (genre != null)
+			loadSongs(genre, songs, includeSubfolders);
+	}
+
+	private void loadSongs(File folder, ListView<SongListEntry> songs, boolean includeSubfolders) {
+		songs.getItems().setAll(SongCatalog.load(folder, includeSubfolders));
+		songs.getSelectionModel().clearSelection();
+		songs.getFocusModel().focus(-1);
+		songs.scrollTo(0);
 	}
 
 	private void playMp3(Path mp3, PlaybackControls playbackControls, Label lblNowPlaying) {
