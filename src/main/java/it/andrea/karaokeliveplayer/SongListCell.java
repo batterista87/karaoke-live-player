@@ -24,7 +24,9 @@ final class SongListCell extends ListCell<SongListEntry> {
 		this.songFontSize = songFontSize;
 		this.headerFontSize = headerFontSize;
 		songTitle.setTextFill(Color.WHITE);
+		songTitle.setMaxWidth(Double.MAX_VALUE);
 		songRow.setAlignment(Pos.CENTER_LEFT);
+		songRow.prefWidthProperty().bind(widthProperty().subtract(16));
 		songRow.setMaxWidth(Double.MAX_VALUE);
 		HBox.setHgrow(songTitle, Priority.ALWAYS);
 		lyricsMarker.setAlignment(Pos.CENTER);
