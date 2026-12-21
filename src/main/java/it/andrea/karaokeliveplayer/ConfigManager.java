@@ -49,6 +49,14 @@ public class ConfigManager {
         return Boolean.parseBoolean(props.getProperty("showSubfolders", "true"));
     }
 
+    public void setDetectLyrics(boolean detect) {
+        props.setProperty("detectLyrics", Boolean.toString(detect));
+    }
+
+    public boolean getDetectLyrics() {
+        return Boolean.parseBoolean(props.getProperty("detectLyrics", "true"));
+    }
+
     public int getGenreFontSize() {
         return getListFontSize("genreFontSize", 20);
     }

@@ -12,7 +12,7 @@ final class SongCatalog {
 	private SongCatalog() {
 	}
 
-	static List<SongListEntry> load(File genre, boolean includeSubfolders) {
+	static List<SongListEntry> load(File genre, boolean includeSubfolders, boolean detectLyrics) {
 		File[] mp3Files = genre.listFiles((_, name) -> name.toLowerCase().endsWith(".mp3"));
 		if (mp3Files == null) {
 			System.err.println("Impossibile leggere la cartella dei brani: " + genre.getAbsolutePath());
@@ -44,24 +44,26 @@ final class SongCatalog {
 
 		if (populatedSubfolders.isEmpty()) {
 			for (File mp3 : mp3Files)
-				entries.add(createSongEntry(mp3));
+				entries.add(createSongEntry(mp3, detectLyrics));
 		} else {
 			if (mp3Files.length > 0) {
 				entries.add(new SectionHeader(genre.getName(), false));
 				for (File mp3 : mp3Files)
-					entries.add(createSongEntry(mp3));
+					entries.add(createSongEntry(mp3, detectLyrics));
 				entries.add(new SongListSpacer());
 			}
 			for (int i = 0; i < populatedSubfolders.size(); i++) {
 				entries.add(new SectionHeader(populatedSubfolders.get(i).getName(), true));
 				for (File mp3 : subfolderSongs.get(i))
-					entries.add(createSongEntry(mp3));
+					entries.add(createSongEntry(mp3, detectLyrics));
 			}
 		}
 		return entries;
 	}
 
-	private static SongEntry createSongEntry(File file) {
+	private static SongEntry createSongEntry(File file, boolean detectLyrics) {
+		if (!detectLyrics)
+			return new SongEntry(file, false);
 		try {
 			return new SongEntry(file, Lyrics3Reader.hasLyrics(file.toPath()));
 		} catch (IOException e) {

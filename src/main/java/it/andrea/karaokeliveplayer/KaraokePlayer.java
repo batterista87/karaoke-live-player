@@ -213,6 +213,11 @@ public class KaraokePlayer {
 		chkShowSubfolders.setStyle("-fx-text-fill:white;");
 		chkShowSubfolders.setFocusTraversable(false);
 
+		CheckBox chkDetectLyrics = new CheckBox("Riconosci lyrics");
+		chkDetectLyrics.setSelected(config.getDetectLyrics());
+		chkDetectLyrics.setStyle("-fx-text-fill:white;");
+		chkDetectLyrics.setFocusTraversable(false);
+
 		ComboBox<Integer> cmbGenreFontSize = new ComboBox<>();
 		for (int size = 12; size <= 36; size += 2)
 			cmbGenreFontSize.getItems().add(size);
@@ -295,7 +300,7 @@ public class KaraokePlayer {
 		Region bottomSpacer = new Region();
 		HBox.setHgrow(bottomSpacer, Priority.ALWAYS);
 
-		HBox bottomBar = new HBox(10, btnSelectFolder, chkShowSubfolders, new Label("Font generi:"),
+		HBox bottomBar = new HBox(10, btnSelectFolder, chkShowSubfolders, chkDetectLyrics, new Label("Font generi:"),
 				cmbGenreFontSize, new Label("Font brani:"), cmbSongFontSize, new Label("Font intestazioni:"),
 				cmbSongHeaderFontSize, new Label("Font Lyrics:"), cmbPopoutFont,
 				new Label("Spaziatura righe:"), cmbLyricsLineSpacing, btnPopoutLyrics, bottomSpacer, btnFull);
@@ -527,13 +532,19 @@ public class KaraokePlayer {
 		// -------------------------------------------------------
 		listGenres.getSelectionModel().selectedItemProperty().addListener((_, _, n) -> {
 			if (n != null)
-				loadSongs(listGenres, listSongs, chkShowSubfolders.isSelected());
+				loadSongs(listGenres, listSongs, chkShowSubfolders.isSelected(), chkDetectLyrics.isSelected());
 		});
 		chkShowSubfolders.selectedProperty().addListener((_, _, isSelected) -> {
 			config.setShowSubfolders(isSelected);
 			config.save();
 			if (listGenres.getSelectionModel().getSelectedItem() != null)
-				loadSongs(listGenres, listSongs, isSelected);
+				loadSongs(listGenres, listSongs, isSelected, chkDetectLyrics.isSelected());
+		});
+		chkDetectLyrics.selectedProperty().addListener((_, _, isSelected) -> {
+			config.setDetectLyrics(isSelected);
+			config.save();
+			if (listGenres.getSelectionModel().getSelectedItem() != null)
+				loadSongs(listGenres, listSongs, chkShowSubfolders.isSelected(), isSelected);
 		});
 
 		listSongs.setOnMouseClicked(e -> {
@@ -564,7 +575,7 @@ public class KaraokePlayer {
 				File[] subs = selected.listFiles(File::isDirectory);
 				if (subs != null)
 					listGenres.getItems().setAll(subs);
-				loadSongs(selected, listSongs, false);
+				loadSongs(selected, listSongs, false, chkDetectLyrics.isSelected());
 			}
 		});
 
@@ -624,14 +635,16 @@ public class KaraokePlayer {
 			playMp3(songEntry.file().toPath(), playbackControls, lblNowPlaying);
 	}
 
-	private void loadSongs(ListView<File> genres, ListView<SongListEntry> songs, boolean includeSubfolders) {
+	private void loadSongs(ListView<File> genres, ListView<SongListEntry> songs, boolean includeSubfolders,
+			boolean detectLyrics) {
 		File genre = genres.getSelectionModel().getSelectedItem();
 		if (genre != null)
-			loadSongs(genre, songs, includeSubfolders);
+			loadSongs(genre, songs, includeSubfolders, detectLyrics);
 	}
 
-	private void loadSongs(File folder, ListView<SongListEntry> songs, boolean includeSubfolders) {
-		songs.getItems().setAll(SongCatalog.load(folder, includeSubfolders));
+	private void loadSongs(File folder, ListView<SongListEntry> songs, boolean includeSubfolders,
+			boolean detectLyrics) {
+		songs.getItems().setAll(SongCatalog.load(folder, includeSubfolders, detectLyrics));
 		songs.getSelectionModel().clearSelection();
 		songs.getFocusModel().focus(-1);
 		songs.scrollTo(0);
