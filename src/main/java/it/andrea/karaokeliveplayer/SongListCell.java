@@ -9,6 +9,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
@@ -18,7 +19,7 @@ final class SongListCell extends ListCell<SongListEntry> {
 	private final IntSupplier headerFontSize;
 	private final Label songTitle = new Label();
 	private final Label lyricsMarker = new Label();
-	private final Label folderIcon = new Label("📁");
+	private final SVGPath folderIcon = new SVGPath();
 	private final Label headerTitle = new Label();
 	private final HBox songRow = new HBox(8, songTitle, lyricsMarker);
 	private final HBox subfolderRow = new HBox(6, folderIcon, headerTitle);
@@ -44,7 +45,10 @@ final class SongListCell extends ListCell<SongListEntry> {
 		subfolderRow.setMaxWidth(Double.MAX_VALUE);
 		headerTitle.setTextFill(Color.LIGHTGRAY);
 		HBox.setHgrow(headerTitle, Priority.ALWAYS);
-		folderIcon.setTextFill(Color.LIGHTGRAY);
+		folderIcon.setContent("M0 2h5l2 2h9c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2H2c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2z");
+		folderIcon.setFill(Color.LIGHTGRAY);
+		folderIcon.setScaleX(0.8);
+		folderIcon.setScaleY(0.8);
 		folderIcon.setManaged(false);
 		folderIcon.setVisible(false);
 	}
@@ -75,16 +79,10 @@ final class SongListCell extends ListCell<SongListEntry> {
 			setText(null);
 			setStyle("-fx-opacity: 1;");
 			setDisable(true);
-			folderIcon.setFont(Font.font("Arial", FontWeight.NORMAL, headerFontSize.getAsInt()));
 			headerTitle.setText(header.title());
 			headerTitle.setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
-			if (header.subfolder()) {
-				folderIcon.setManaged(true);
-				folderIcon.setVisible(true);
-			} else {
-				folderIcon.setManaged(false);
-				folderIcon.setVisible(false);
-			}
+			folderIcon.setManaged(true);
+			folderIcon.setVisible(true);
 			setGraphic(subfolderRow);
 			setAccessibleText(header.title());
 		} else if (item instanceof SongListSpacer) {
