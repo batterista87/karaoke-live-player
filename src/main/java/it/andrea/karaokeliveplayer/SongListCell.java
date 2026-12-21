@@ -45,6 +45,8 @@ final class SongListCell extends ListCell<SongListEntry> {
 		headerTitle.setTextFill(Color.LIGHTGRAY);
 		HBox.setHgrow(headerTitle, Priority.ALWAYS);
 		folderIcon.setTextFill(Color.LIGHTGRAY);
+		folderIcon.setManaged(false);
+		folderIcon.setVisible(false);
 	}
 
 	@Override
@@ -70,17 +72,20 @@ final class SongListCell extends ListCell<SongListEntry> {
 			setGraphic(songRow);
 			setAccessibleText(songEntry.hasLyrics() ? title + ", contiene lyrics" : title);
 		} else if (item instanceof SectionHeader header) {
-			setText(header.subfolder() ? null : header.title());
-			setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
-			setTextFill(Color.LIGHTGRAY);
+			setText(null);
 			setStyle("-fx-opacity: 1;");
 			setDisable(true);
+			folderIcon.setFont(Font.font("Arial", FontWeight.NORMAL, headerFontSize.getAsInt()));
+			headerTitle.setText(header.title());
+			headerTitle.setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
 			if (header.subfolder()) {
-				folderIcon.setFont(Font.font("Arial", FontWeight.NORMAL, headerFontSize.getAsInt()));
-				headerTitle.setText(header.title());
-				headerTitle.setFont(Font.font("Arial", FontWeight.BOLD, headerFontSize.getAsInt()));
-				setGraphic(subfolderRow);
+				folderIcon.setManaged(true);
+				folderIcon.setVisible(true);
+			} else {
+				folderIcon.setManaged(false);
+				folderIcon.setVisible(false);
 			}
+			setGraphic(subfolderRow);
 			setAccessibleText(header.title());
 		} else if (item instanceof SongListSpacer) {
 			setText(" ");
